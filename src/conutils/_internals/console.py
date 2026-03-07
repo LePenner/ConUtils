@@ -23,7 +23,7 @@ class Console(Container):
 
     def __init__(self,
                  overlap: bool = False,
-                 fps: int = 100000,
+                 fps: int = 1000,
                  multiprocessing: bool | int = False,
                  debug: bool = False,
                  logging: bool = False,
@@ -43,6 +43,7 @@ class Console(Container):
         self._processes = multiprocessing
         self.logging = logging
         self.debug = debug
+        self._runnerq = []
 
         # set default length and height to terminal
         kwargs["width"] = kwargs.get("width") or\
@@ -96,13 +97,7 @@ class Console(Container):
 
     async def _run_async(self):
 
-        children = self._collect_children()
-
-        # start all animation loops
-        for child in children:
-            if isinstance(child, Animated):
-                # _animation_loop() is protected
-                asyncio.create_task(child._animation_loop())  # type: ignore
+        running: list[Animated] = []
 
         last_loop_time = time.perf_counter()
         last_render_time = last_loop_time
@@ -126,6 +121,22 @@ class Console(Container):
 
                 # logic steps wont get skipped
                 accumulator -= dt_fixed
+
+            children = self._collect_children()
+
+            # start all animation loops
+            for child in children:
+                if isinstance(child, Animated):
+                    # _animation_loop() is protected
+                    if not child.loop:
+
+                        asyncio.create_task(
+                            child._animation_loop())  # type: ignore
+                        running.append(child)
+
+            for entity in running:
+                if entity not in children:
+                    entity.stop()
 
             if now - last_render_time >= dt_fixed:
                 frame = Frame(self, self._processes)

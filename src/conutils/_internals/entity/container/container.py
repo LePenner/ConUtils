@@ -1,21 +1,29 @@
 from __future__ import annotations
-from typing import Unpack
+from typing import Unpack, TYPE_CHECKING
 
-from .frame import Frame
+if TYPE_CHECKING:
+    from .frame import Frame
+
 from ..entity import Entity, EntityKwargs
 from ..elements import Element
 from ...errors import ethrow
 
 
 class Container(Entity):
-    """simple container class with child/parent logic"""
+    """Simple container class with child/parent logic.
+
+    To change `frame` after initialization set new frame."""
 
     def __init__(self,
-                 overlap: bool = False, frame: bool | Frame = False, **kwargs: Unpack[EntityKwargs]):
+                 overlap: bool = False,
+                 frame: Frame | None = None,
+                 **kwargs: Unpack[EntityKwargs]):
 
         self._children: list[Entity] = []
         self._overlap = overlap
         self._frame = frame
+        if self._frame:
+            self._frame.presentation(self)
 
         super().__init__(**kwargs)
 
@@ -93,11 +101,6 @@ class Container(Entity):
         if child not in self._children:
             ethrow("ENTY", "child not found")
 
-        if isinstance(child, Frame):
-            for component in child.parts:
-                self._children.remove(component)
-                component._parent = None
-
         self._children.remove(child)
         child._parent = None
 
@@ -116,3 +119,16 @@ class Container(Entity):
             parent._children.append(self)
 
     # ----- frame logic -----
+
+    @property
+    def frame(self):
+        return self._frame
+
+    @frame.setter
+    def frame(self, frame: Frame | None):
+        if self._frame:
+            self._frame.remove()
+
+        if frame:
+            self._frame = frame
+            self._frame.presentation(self)

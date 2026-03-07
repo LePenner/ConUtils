@@ -1,25 +1,16 @@
 from __future__ import annotations
 
-from typing import Unpack
-from ..entity import EntityKwargs
-
-
-from ...errors import ethrow
+from .container import Container
 from ..elements import Text
-from ...errors import ethrow
-from ...entity import Entity
 
 
-class Frame(Entity):
+class Frame():
     def __init__(self,
                  vert_edge: str = "|",
                  hori_edge: str = "=",
-                 corner: str | list[str] = ["#"],
-                 **kwargs: Unpack[EntityKwargs]):
+                 corner: str | list[str] = ["#"]):
 
-        self._container = kwargs.get("parent")
         self._parts: list[Text] = []
-        super().__init__(**kwargs)
         self.representation(vert_edge, hori_edge, corner)
 
     @property
@@ -64,39 +55,24 @@ class Frame(Entity):
         self._vertical_edge = vert_edge
         self._horrizontal_edge = hori_edge
 
-        parent = self.parent
-        if parent:
-            if set(self.parts).intersection(set(parent.children)):
-                parent.remove_child(self)
-                parent.add_child(self)
-            self._presentation()
+    def remove(self):
+        for part in self._parts:
+            if part.parent:
+                part.parent.remove_child(part)
 
-    # ----- OVERWRITES -----
+    def add_to(self, parent: Container):
+        pass
 
-    @property
-    def pos(self) -> tuple[int, int]:
-        return self._pos
-
-    @pos.setter
-    def pos(self, pos: tuple[int, int]):
-        ethrow("FRAM", "read from Frame")
-
-    # ----- END -----
-
-    def _presentation(self):
-        """Process presentation settings.
-
-        Can only be called if a container/parent is set."""
-        if not self.parent:
-            raise Exception
+    def presentation(self, parent: Container):
+        """Process presentation settings."""
 
         corner_height = len(self.corner)
         corner_width = len(max(self.corner))
         hori_height = len(self.horrizontal_edge)
         vert_width = len(self.vertical_edge)
 
-        width = min(max(corner_width, vert_width)*2, self.parent.width)
-        height = min(max(corner_height, hori_height)*2, self.parent.height)
+        width = min(max(corner_width, vert_width)*2, parent.width)
+        height = min(max(corner_height, hori_height)*2, parent.height)
 
         corner_parts: list[list[str]] = [[] for _ in range(4)]
 
@@ -124,9 +100,9 @@ class Frame(Entity):
 
         elements = ["".join(parts) for parts in corner_parts]
 
-        pw = self.parent.width
+        pw = parent.width
         w = max(width//2, corner_width)
-        ph = self.parent.height
+        ph = parent.height
         h = max(height//2, corner_height)
 
         offsets = [
@@ -161,9 +137,9 @@ class Frame(Entity):
             child = (Text(elements[i],
                           x=x,
                           y=y,
-                          color=self.color,
-                          bold=self.bold,
-                          strike_through=self.strike_through,
-                          italic=self.italic))
-            self.parent.add_child(child)
+                          color=parent.color,
+                          bold=parent.bold,
+                          strike_through=parent.strike_through,
+                          italic=parent.italic))
+            parent.add_child(child)
             self._parts.append(child)

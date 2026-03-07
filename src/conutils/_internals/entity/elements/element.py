@@ -29,6 +29,7 @@ class Animated(Element):
         self._frametime = frametime / 1000  # frametime in milliseconds
         self._cur = 0
         self._draw = False
+        self._loop = False
 
         super().__init__(**kwargs)
 
@@ -69,9 +70,17 @@ class Animated(Element):
         return output
 
     async def _animation_loop(self) -> None:
-        while True:
+        self._loop = True
+        while self._loop:
             await asyncio.sleep(self._frametime)
             self.draw_next()
+
+    def stop(self):
+        self._loop = False
+
+    @property
+    def loop(self):
+        return self._loop
 
     @property
     def representation(self):
