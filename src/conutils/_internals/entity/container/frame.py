@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from conutils._internals.errors.errors import ethrow
+
 from .container import Container
 from ..elements import Text
 
@@ -60,9 +62,6 @@ class Frame():
             if part.parent:
                 part.parent.remove_child(part)
 
-    def add_to(self, parent: Container):
-        pass
-
     def presentation(self, parent: Container):
         """Process presentation settings."""
 
@@ -121,6 +120,8 @@ class Frame():
             (pw-vert_width, h)
         ]
 
+        self.inner_dimensions = ((w, h), (pw-w*2, ph-h*2))
+
         for i in range(2):
             if w < round(pw / 2):
                 elements.append("\n".join(tile*(pw-w*2)
@@ -143,3 +144,10 @@ class Frame():
                           italic=parent.italic))
             parent.add_child(child)
             self._parts.append(child)
+
+    def get_inner_container(self):
+        if self.inner_dimensions:
+            (x, y), (width, height) = self.inner_dimensions
+            return Container(x=x, y=y, width=width, height=height)
+        else:
+            ethrow("err", "error")
